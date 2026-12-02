@@ -30,9 +30,6 @@ jobs:
       - name: Integración 3 nodos (UDP + HTTP)
         run: python tests/e2e_mesh.py
         timeout-minutes: 5
-        # En Windows varios sockets en el mismo puerto UDP no siempre reciben el broadcast:
-        # se informa pero no bloquea hasta validarlo con nodos en máquinas separadas.
-        continue-on-error: ${{ runner.os == 'Windows' }}
       - name: Diagnóstico (informativo)
         if: always()
         run: python -m nexo_agent --data ./_ci diag

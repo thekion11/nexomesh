@@ -4,6 +4,8 @@
 Escenario: Teléfono A tiene los JBL, la laptop controla, el Teléfono B tiene el reloj.
 """
 import asyncio, os, sys, tempfile, time, json
+for _st in (sys.stdout, sys.stderr):   # la consola de Windows (cp1252) no admite ✓
+    _st.reconfigure(encoding="utf-8", errors="replace")
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import httpx, uvicorn
