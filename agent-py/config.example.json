@@ -1,0 +1,21 @@
+{
+  "node_name": "Laptop",
+  "udp_port": 47800,
+  "http_port": 47801,
+  "heartbeat_s": 5,
+  "peer_timeout_s": 16,
+  "static_peers": ["100.101.102.103"],
+  "mdns": true,
+  "ui_allow_remote": false,
+  "bt_audio_patterns": ["JBL"],
+  "vault_autolock_min": 10,
+  "clipboard_clear_s": 30,
+  "media_shares": [
+    {"name": "musica", "path": "C:\\Users\\yo\\Music", "max_kbps": 2000, "allow": ["*"]},
+    {"name": "videos", "path": "D:\\Videos", "max_kbps": 6000, "allow": ["*"]}
+  ],
+  "tvs": [
+    {"alias": "sala", "kind": "androidtv", "host": "192.168.1.50", "port": 5555}
+  ],
+  "player_cmd": []
+}

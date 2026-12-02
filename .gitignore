@@ -1,0 +1,25 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+# Datos locales del agente: claves, bóveda y configuración personal (NUNCA al repo)
+node.key
+vault.json
+config.json
+!agent-py/config.example.json
+diagnostico.txt
+*.token
+platform-tools/
+# Android
+android/**/build/
+android/.gradle/
+android/local.properties
+*.apk
+*.keystore
+*.jks
+.idea/
+.vscode/

@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NexoMesh</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--fg:#16181d;--mut:#6b7280;--line:#e3e6eb;--acc:#2563eb;--ok:#16a34a;--warn:#d97706;--bad:#dc2626;--chip:#eef2ff}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1115;--card:#171a21;--fg:#e7e9ee;--mut:#9aa3b2;--line:#262b35;--acc:#60a5fa;--chip:#1e2533}}
+*{box-sizing:border-box}body{margin:0;font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--fg)}
+header{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line);background:var(--card);position:sticky;top:0;z-index:2}
+header b{font-size:16px}.dot{width:9px;height:9px;border-radius:50%;background:var(--bad);display:inline-block}.dot.on{background:var(--ok)}
+nav{display:flex;gap:4px;overflow-x:auto;padding:8px 16px;border-bottom:1px solid var(--line)}
+nav button{border:0;background:none;color:var(--mut);padding:6px 10px;border-radius:6px;cursor:pointer;font:inherit;white-space:nowrap}
+nav button.on{background:var(--chip);color:var(--fg);font-weight:600}
+main{max-width:980px;margin:0 auto;padding:16px}
+section{display:none}section.on{display:block}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:12px}
+.card h3{margin:0 0 6px;font-size:15px;display:flex;align-items:center;gap:8px}
+.mut{color:var(--mut);font-size:12.5px}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0}
+.chip{display:inline-block;background:var(--chip);border-radius:999px;padding:1px 8px;font-size:12px;margin:2px 3px 0 0}
+.chip.hot{background:var(--acc);color:#fff}
+button.b,select,input,textarea{font:inherit;border:1px solid var(--line);border-radius:7px;padding:7px 10px;background:var(--card);color:var(--fg)}
+button.b{cursor:pointer}button.b:hover{border-color:var(--acc)}button.p{background:var(--acc);border-color:var(--acc);color:#fff}
+button.d{color:var(--bad)}input,select,textarea{min-width:0}input.w{flex:1 1 200px}
+.big button{font-size:20px;min-width:56px;padding:10px}
+table{width:100%;border-collapse:collapse}td{padding:7px 4px;border-top:1px solid var(--line);vertical-align:middle}
+.code{font:600 28px ui-monospace,Consolas,monospace;letter-spacing:3px}
+#toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:9px 14px;border-radius:8px;opacity:0;transition:.2s;max-width:90vw;pointer-events:none}
+#toast.on{opacity:.95}.pad{display:grid;grid-template-columns:repeat(3,64px);gap:6px}.pad button{height:48px}
+.log div{padding:4px 0;border-top:1px solid var(--line);font-size:12.5px}
+</style>
+</head>
+<body>
+<header><span class="dot" id="dot"></span><b id="hname">NexoMesh</b><span class="mut" id="hmesh"></span></header>
+<nav id="nav"></nav>
+<main>
+<section id="t-nodes"><div class="grid" id="nodes"></div></section>
+
+<section id="t-control">
+  <div class="card"><h3>Control multimedia</h3>
+    <div class="row"><span class="mut">Destino</span><select id="ctarget"></select></div>
+    <div class="row big"><button class="b" onclick="mk('prev')">⏮</button><button class="b" onclick="mk('play_pause')">⏯</button><button class="b" onclick="mk('next')">⏭</button>
+      <button class="b" onclick="mk('vol_down',2)">🔉</button><button class="b" onclick="mk('mute')">🔇</button><button class="b" onclick="mk('vol_up',2)">🔊</button></div>
+    <div class="row"><span class="mut">Volumen</span><input type="range" min="0" max="100" value="40" id="vol" onchange="cmdTo(tgt(),'media.volume',{level:+this.value})"><button class="b" onclick="cmdTo(tgt(),'media.stop',{})">Detener reproductor</button></div>
+    <div class="mut" id="cres"></div>
+  </div>
+  <div class="card"><h3>Notificación al reloj</h3>
+    <div class="mut">Se enruta al nodo Android que anuncia <span class="chip">watch.notify</span>.</div>
+    <div class="row"><input class="w" id="wt" placeholder="Título"><input class="w" id="wb" placeholder="Mensaje"><button class="b p" onclick="cmdTo({cap:'watch.notify'},'notify.watch',{title:v('wt'),body:v('wb')})">Enviar</button></div>
+  </div>
+  <div class="card"><h3>Portapapeles remoto</h3>
+    <div class="row"><input class="w" id="clt" placeholder="Texto"><select id="clnode"></select><button class="b" onclick="cmdTo({node:v('clnode')},'clipboard.set',{text:v('clt')})">Enviar</button></div>
+  </div>
+</section>
+
+<section id="t-vault"><div id="vault"></div></section>
+
+<section id="t-media">
+  <div class="card"><h3>Catálogo multimedia</h3>
+    <div class="row"><span class="mut">Nodo</span><select id="mnode" onchange="mBrowse('', '')"></select>
+      <span class="mut">Reproducir en</span><select id="mplay"></select></div>
+    <div class="mut" id="mpath"></div><table id="mtable"></table></div>
+</section>
+
+<section id="t-tv"><div id="tvs"></div></section>
+
+<section id="t-pair">
+  <div class="card"><h3>Invitar un dispositivo</h3>
+    <div class="mut">Abre una ventana de 120 s. En el otro dispositivo introduce el código o escanea el QR. Un solo uso.</div>
+    <div class="row"><button class="b p" onclick="pairOpen()">Generar código</button></div>
+    <div id="pairbox"></div></div>
+  <div class="card"><h3>Unirme a una malla</h3>
+    <div class="row"><input class="w" id="pcode" placeholder="Código XXXXX-XXXXX o URI nexomesh://pair?..."><button class="b p" onclick="pairJoin()">Unirme</button></div>
+    <div class="mut" id="beacons"></div></div>
+  <div class="card"><h3>Miembros de confianza</h3><table id="members"></table>
+    <div class="row"><button class="b d" onclick="if(confirm('¿Abandonar la malla en este nodo?'))api('/api/mesh/leave','POST').then(()=>toast('Saliste de la malla'))">Abandonar malla</button></div></div>
+</section>
+
+<section id="t-log"><div class="card log" id="log"></div></section>
+</main>
+<div id="toast"></div>
+
+<script>
+const TABS=[["nodes","Nodos"],["control","Control"],["vault","Bóveda"],["media","Multimedia"],["tv","TV"],["pair","Emparejar"],["log","Registro"]];
+let S=null, VE=null, editing=null, lastVaultKey="";
+const $=id=>document.getElementById(id), v=id=>$(id).value;
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function toast(m){const t=$("toast");t.textContent=m;t.classList.add("on");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("on"),2600)}
+async function api(path,method="GET",body){const r=await fetch(path,{method,headers:{"X-Nexo":"1","Content-Type":"application/json"},body:body?JSON.stringify(body):undefined});
+  const ct=r.headers.get("content-type")||"";const d=ct.includes("json")?await r.json():await r.text();if(!r.ok)throw new Error(d.detail||d||r.status);return d}
+function nodeName(id){if(!S)return id;if(id===S.self.node_id)return S.self.name+" (este)";const p=S.peers.find(p=>p.node_id===id);return p?p.name:(S.members[id]?.name||id)}
+async function cmdTo(to,action,args){try{const r=await api("/api/cmd","POST",{to,action,args});
+  const via=r.via&&r.via.length?" vía "+r.via.map(nodeName).join(" → "):"";const m=`✓ ${action} ejecutado en ${nodeName(r.node)}${via}`;$("cres")&&($("cres").textContent=m);toast(m);return r}
+  catch(e){toast("✗ "+e.message);$("cres")&&($("cres").textContent="✗ "+e.message)}}
+const tgt=()=>{const x=v("ctarget");return x.startsWith("cap:")?{cap:x.slice(4)}:{node:x}};
+const mk=(a,steps=1)=>cmdTo(tgt(),"media.key",{action:a,steps});
+
+$("nav").innerHTML=TABS.map(([k,l])=>`<button data-t="${k}">${l}</button>`).join("");
+$("nav").onclick=e=>{const t=e.target.dataset.t;if(t)show(t)};
+function show(t){document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.t===t));
+  document.querySelectorAll("section").forEach(s=>s.classList.toggle("on",s.id==="t-"+t));try{localStorage.nxTab=t}catch(e){}
+  if(t==="media")mBrowse("","");if(t==="vault")renderVault(true)}
+let start="nodes";try{start=localStorage.nxTab||start}catch(e){}
+
+function allNodes(){if(!S)return[];return[{...S.self,alive:true,me:true},...S.peers.filter(p=>p.alive)]}
+function setOpts(sel,opts){const el=$(sel),cur=el.value,html=opts.map(([val,l])=>`<option value="${esc(val)}">${esc(l)}</option>`).join("");
+  if(el._h!==html){el.innerHTML=html;el._h=html;if([...el.options].some(o=>o.value===cur))el.value=cur}}
+
+function render(){
+  const me=S.self;$("hname").textContent=me.name;$("hmesh").textContent=me.paired?`malla ${me.mesh_id} · ${S.peers.filter(p=>p.alive).length} pares vivos`:"sin emparejar";
+  $("nodes").innerHTML=allNodes().concat(S.peers.filter(p=>!p.alive)).map(n=>{
+    const bat=n.battery?`🔋 ${n.battery.pct}%${n.battery.plugged?" ⚡":""}`:"🔌 sin batería";
+    const caps=(n.caps||[]).map(c=>`<span class="chip ${c.startsWith("audio.bt")||c.startsWith("watch")?"hot":""}">${esc(c)}</span>`).join("");
+    const bt=Object.entries(n.details||{}).filter(([k])=>k.startsWith("audio.bt")).map(([k,d])=>`🎧 ${esc(d.device)}`).join("<br>");
+    return `<div class="card"><h3><span class="dot ${n.alive?"on":""}"></span>${esc(n.name)}${n.me?' <span class="chip">este nodo</span>':""}</h3>
+      <div class="mut">${esc(n.platform)} · ${n.me?esc(n.addrs.map(a=>a.ip).join(", ")):esc(n.addr)+" · "+esc(n.via)+" · hace "+n.age_s+"s"+(n.rtt_ms?" · "+n.rtt_ms+" ms":"")}</div>
+      <div class="mut">${bat} · ${n.node_id}</div>${bt?`<div class="row">${bt}</div>`:""}<div>${caps}</div>
+      ${n.me&&n.audio_devices?`<details class="mut"><summary>Dispositivos de audio detectados (${n.audio_devices.length})</summary>${n.audio_devices.map(esc).join("<br>")||"ninguno"}</details>`:""}
+      ${n.me?"":`<div class="row"><button class="b" onclick="cmdTo({node:'${n.node_id}'},'ping',{})">Ping</button></div>`}</div>`}).join("");
+  const nodes=allNodes();
+  const capsAll=[...new Set(nodes.flatMap(n=>n.caps||[]).filter(c=>c.startsWith("audio.bt:")))];
+  setOpts("ctarget",[["cap:audio.bt","Auto → quien tenga audífonos BT"],...capsAll.map(c=>["cap:"+c,"Auto → "+c.slice(9).toUpperCase()]),...nodes.map(n=>[n.me?"self":n.node_id,n.name+(n.me?" (este)":"")])]);
+  setOpts("clnode",nodes.map(n=>[n.me?"self":n.node_id,n.name]));
+  setOpts("mnode",nodes.filter(n=>(n.caps||[]).some(c=>c.startsWith("media.share:"))).map(n=>[n.me?"self":n.node_id,n.name]));
+  setOpts("mplay",[["cap:audio.bt","Auto → audífonos BT"],...nodes.map(n=>[n.me?"self":n.node_id,n.name])]);
+  // TV
+  const tvs=nodes.flatMap(n=>(n.caps||[]).filter(c=>c.startsWith("tv:")).map(c=>({cap:c,node:n.name})));
+  const tvh=tvs.length?tvs.map(t=>`<div class="card"><h3>📺 ${esc(t.cap.slice(3))}</h3><div class="mut">vía ${esc(t.node)}</div>
+    <div class="row"><div class="pad">${["","up","","left","ok","right","back","down","home"].map(k=>k?`<button class="b" onclick="tv('${t.cap}','${k}')">${{up:"▲",down:"▼",left:"◀",right:"▶",ok:"OK",back:"↩",home:"⌂"}[k]}</button>`:"<span></span>").join("")}</div></div>
+    <div class="row"><button class="b" onclick="tv('${t.cap}','power')">⏻</button><button class="b" onclick="tv('${t.cap}','vol_down')">🔉</button><button class="b" onclick="tv('${t.cap}','mute')">🔇</button><button class="b" onclick="tv('${t.cap}','vol_up')">🔊</button><button class="b" onclick="tv('${t.cap}','play_pause')">⏯</button>
+    ${["youtube","netflix","spotify"].map(a=>`<button class="b" onclick="cmdTo({cap:'${t.cap}'},'tv.launch',{tv:'${t.cap.slice(3)}',app:'${a}'})">${a}</button>`).join("")}</div></div>`).join("")
+    :`<div class="card"><h3>Sin Smart TV</h3><div class="mut">Añade en <code>config.json</code> → <code>"tvs":[{"alias":"sala","kind":"androidtv","host":"192.168.x.x"}]</code> (o <code>"samsung"</code>) y reinicia el agente.</div></div>`;
+  if($("tvs")._h!==tvh){$("tvs").innerHTML=tvh;$("tvs")._h=tvh}
+  // emparejar
+  const pb=S.pairing?(S.pairing.used?`<div class="row">✓ Código usado: dispositivo unido.</div>`:`<div class="row"><div><div class="code">${esc(S.pairing.code)}</div><div class="mut">caduca en ${S.pairing.ttl}s</div></div><img id="qr" width="180" height="180" alt="QR"></div>`):"";
+  if($("pairbox")._h!==pb.replace(/caduca en \d+s/,"")){$("pairbox").innerHTML=pb;$("pairbox")._h=pb.replace(/caduca en \d+s/,"");$("qr")&&blobImg($("qr"),"/api/pair/qr.svg")} else if(S.pairing){const m=$("pairbox").querySelector(".mut");m&&(m.textContent=`caduca en ${S.pairing.ttl}s`)}
+  $("beacons").innerHTML=S.beacons.length?"Invitaciones abiertas en esta red: "+S.beacons.map(b=>`<b>${esc(b.name)}</b> (${esc(b.host)})`).join(", "):"No hay invitaciones abiertas detectadas en la red.";
+  $("members").innerHTML=Object.entries(S.members).map(([id,m])=>`<tr><td>${esc(m.name)}</td><td class="mut">${id} · ${esc(m.platform)}</td><td>${id===me.node_id?"":`<button class="b d" onclick="revoke('${id}')">Revocar</button>`}</td></tr>`).join("")||"<tr><td class='mut'>Aún no hay malla.</td></tr>";
+  $("log").innerHTML=S.events.map(e=>`<div><span class="mut">${new Date(e.t).toLocaleTimeString()}</span> <span class="chip">${esc(e.kind)}</span> ${esc(e.msg)}</div>`).join("");
+  const vk=JSON.stringify(S.vault);if(vk!==lastVaultKey){lastVaultKey=vk;renderVault(true)}
+}
+const tv=(cap,key)=>cmdTo({cap},"tv.key",{tv:cap.slice(3),key});
+async function revoke(id){if(confirm("¿Revocar "+nodeName(id)+"? Para expulsión total, rota la malla (ver SECURITY.md)."))await api("/api/members/revoke","POST",{node_id:id})}
+async function pairOpen(){try{await api("/api/pair/open","POST")}catch(e){toast(e.message)}}
+async function pairJoin(){const x=v("pcode").trim();toast("Buscando anfitrión…");try{const r=await api("/api/pair/join","POST",x.startsWith("nexomesh:")?{qr:x}:{code:x});toast("✓ Unido a la malla "+r.mesh_id)}catch(e){toast("✗ "+e.message)}}
+
+// ---------- Bóveda ----------
+async function renderVault(reload){const box=$("vault");if(!S)return;const st=S.vault;
+  if(!st.exists){box.innerHTML=`<div class="card"><h3>Crear bóveda</h3><div class="mut">Usa la MISMA llave maestra en todos tus dispositivos: así las credenciales se sincronizan cifradas extremo a extremo. Mínimo 10 caracteres. No se puede recuperar si la olvidas.</div>
+    <div class="row"><input type="password" class="w" id="vm1" placeholder="Llave maestra"><input type="password" class="w" id="vm2" placeholder="Repetir"><button class="b p" onclick="vCreate()">Crear</button></div></div>`;return}
+  if(!st.unlocked){box.innerHTML=`<div class="card"><h3>🔒 Bóveda bloqueada</h3><form class="row" onsubmit="vUnlock();return false"><input type="password" class="w" id="vm" placeholder="Llave maestra" autocomplete="current-password"><button class="b p">Desbloquear</button></form></div>`;setTimeout(()=>$("vm")&&$("vm").focus(),50);return}
+  if(reload||!VE){try{VE=await api("/api/vault/entries")}catch(e){VE=[]}}
+  const nodes=allNodes().map(n=>`<option value="${n.me?"self":n.node_id}">${esc(n.name)}</option>`).join("");
+  const q=($("vq")&&$("vq").value||"").toLowerCase();
+  const rows=VE.filter(e=>!q||JSON.stringify(e).toLowerCase().includes(q)).map(e=>`<tr><td>${{password:"🔑",wifi:"📶",token:"🎫",note:"📝"}[e.type]} <b>${esc(e.title||e.ssid)}</b><div class="mut">${esc(e.username||e.ssid||e.url||"")}</div></td>
+    <td style="text-align:right;white-space:nowrap"><button class="b" onclick="vCopyHere('${e.id}')" title="Copiar aquí">📋</button>
+    <select id="cn-${e.id}">${nodes}</select><button class="b" onclick="vCopyTo('${e.id}')" title="Enviar al portapapeles de ese nodo">➜</button>
+    ${e.type==="wifi"?`<button class="b" onclick="vQR('${e.id}')">QR</button>`:""}<button class="b" onclick="vEdit('${e.id}')">✎</button><button class="b d" onclick="vDel('${e.id}')">🗑</button></td></tr>`).join("");
+  box.innerHTML=`<div class="card"><h3>🔓 Bóveda <span class="mut">${VE.length} entradas · se sincroniza con nodos desbloqueados</span></h3>
+    <div class="row"><input class="w" id="vq" placeholder="Buscar…" value="${esc(q)}" oninput="renderVault(false)"><button class="b p" onclick="vEdit()">+ Nueva</button><button class="b" onclick="vWifi()">Importar Wi-Fi actual</button><button class="b" onclick="api('/api/vault/lock','POST')">Bloquear</button></div>
+    <table>${rows||"<tr><td class='mut'>Vacía.</td></tr>"}</table><div id="vqr"></div></div><div id="vform"></div>`;
+  if(q){const i=$("vq");i.focus();i.setSelectionRange(q.length,q.length)}
+  if(editing!==null)vForm(editing)}
+async function vCreate(){if(v("vm1")!==v("vm2"))return toast("No coinciden");try{await api("/api/vault/create","POST",{master:v("vm1")});toast("Bóveda creada")}catch(e){toast(e.message)}}
+async function vUnlock(){try{await api("/api/vault/unlock","POST",{master:v("vm")})}catch(e){toast(e.message)}}
+async function vCopyHere(id){const e=await api("/api/vault/entries/"+id);await navigator.clipboard.writeText(e.secret||"");toast("Copiado (se borra en 30 s)");setTimeout(()=>navigator.clipboard.writeText("").catch(()=>{}),30000)}
+async function vCopyTo(id){const n=v("cn-"+id);try{const r=await api("/api/vault/copy","POST",{id,node:n});toast("✓ En el portapapeles de "+nodeName(r.node)+" (30 s)")}catch(e){toast("✗ "+e.message)}}
+function vQR(id){$("vqr").innerHTML=`<div class="row"><img width="200" height="200" alt="QR"><span class="mut">Escanéalo con la cámara del teléfono para conectarte.</span><button class="b" onclick="$('vqr').innerHTML=''">Cerrar</button></div>`;
+  blobImg($("vqr").querySelector("img"),"/api/vault/wifi-qr/"+id)}
+function blobImg(img,url){fetch(url,{headers:{"X-Nexo":"1"}}).then(r=>{if(!r.ok)throw 0;return r.blob()}).then(b=>img.src=URL.createObjectURL(b)).catch(()=>toast("No se pudo cargar el QR"))}
+async function vDel(id){if(confirm("¿Borrar? Se propagará a todos los nodos.")){await api("/api/vault/entries/"+id,"DELETE");renderVault(true)}}
+async function vEdit(id){editing=id||"";vForm(editing)}
+async function vForm(id){const e=id?await api("/api/vault/entries/"+id):{type:"password"};
+  const f=(k,l,t="text")=>`<input class="w" id="f-${k}" type="${t}" placeholder="${l}" value="${esc(e[k]||"")}">`;
+  $("vform").innerHTML=`<div class="card"><h3>${id?"Editar":"Nueva"} entrada</h3>
+   <div class="row"><select id="f-type">${["password","wifi","token","note"].map(t=>`<option ${e.type===t?"selected":""}>${t}</option>`).join("")}</select>${f("title","Título")}</div>
+   <div class="row">${f("username","Usuario / email")}${f("ssid","SSID (Wi-Fi)")}<select id="f-security">${["WPA","WEP","nopass"].map(s=>`<option ${e.security===s?"selected":""}>${s}</option>`).join("")}</select></div>
+   <div class="row">${f("secret","Contraseña / token","password")}<button class="b" onclick="$('f-secret').type=$('f-secret').type==='password'?'text':'password'">👁</button><button class="b" onclick="$('f-secret').value=gen();$('f-secret').type='text'">Generar</button></div>
+   <div class="row">${f("url","URL")}</div><div class="row"><textarea id="f-notes" class="w" rows="2" placeholder="Notas">${esc(e.notes||"")}</textarea></div>
+   <div class="row"><button class="b p" onclick="vSave('${id||""}')">Guardar</button><button class="b" onclick="editing=null;$('vform').innerHTML=''">Cancelar</button></div></div>`}
+async function vSave(id){const d={type:v("f-type")};["title","username","ssid","security","secret","url","notes"].forEach(k=>d[k]=v("f-"+k));if(id)d.id=id;if(!d.title)d.title=d.ssid||"(sin título)";
+  try{await api("/api/vault/entries","POST",d);editing=null;toast("Guardado y sincronizando…");renderVault(true)}catch(e){toast(e.message)}}
+async function vWifi(){try{const w=await api("/api/vault/current-wifi");await api("/api/vault/entries","POST",{type:"wifi",title:w.ssid,...w});toast("Wi-Fi "+w.ssid+" guardada");renderVault(true)}catch(e){toast(e.message)}}
+function gen(n=20){const a="ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%*-_=+?";const r=crypto.getRandomValues(new Uint32Array(n));return[...r].map(x=>a[x%a.length]).join("")}
+
+// ---------- Multimedia ----------
+async function mBrowse(share,path){const node=v("mnode");if(!node){$("mtable").innerHTML="<tr><td class='mut'>Ningún nodo comparte carpetas. Añade <code>media_shares</code> en config.json.</td></tr>";return}
+  try{const r=(await api(`/api/media/list?node_id=${encodeURIComponent(node)}&share=${encodeURIComponent(share)}&path=${encodeURIComponent(path)}`)).result;
+  if(!share){$("mpath").textContent="Carpetas compartidas";$("mtable").innerHTML=r.shares.map(s=>`<tr><td>📁 <a href="#" onclick="mBrowse('${esc(s.name)}','');return false">${esc(s.name)}</a></td><td class="mut">≤ ${s.max_kbps} kbps</td></tr>`).join("");return}
+  const up=path.includes("/")?path.slice(0,path.lastIndexOf("/")):"";
+  $("mpath").innerHTML=`<a href="#" onclick="mBrowse('','');return false">raíz</a> / ${esc(share)} / ${esc(path)}`;
+  $("mtable").innerHTML=(path?`<tr><td colspan=2>↩ <a href="#" onclick="mBrowse('${esc(share)}','${esc(up)}');return false">..</a></td></tr>`:"")+
+   r.dirs.map(d=>`<tr><td colspan=2>📁 <a href="#" data-p="${esc(d.path)}" onclick="mBrowse('${esc(share)}',this.dataset.p);return false">${esc(d.name)}</a></td></tr>`).join("")+
+   r.files.map(f=>`<tr><td>🎵 ${esc(f.name)} <span class="mut">${(f.size/1048576).toFixed(1)} MB</span></td><td style="text-align:right"><button class="b p" data-p="${esc(f.path)}" onclick="mPlay('${esc(share)}',this.dataset.p)">▶ Reproducir</button></td></tr>`).join("")}
+  catch(e){toast(e.message)}}
+async function mPlay(share,path){const t=v("mplay"),to=t.startsWith("cap:")?{cap:t.slice(4)}:{node:t};
+  try{const r=await api("/api/media/play","POST",{owner:v("mnode"),share,path,to});toast("▶ Sonando en "+nodeName(r.node))}catch(e){toast("✗ "+e.message)}}
+
+// ---------- WebSocket de estado ----------
+function connect(){const ws=new WebSocket(`ws://${location.host}/ui/ws`);
+  ws.onmessage=m=>{S=JSON.parse(m.data);$("dot").classList.add("on");render()};
+  ws.onclose=()=>{$("dot").classList.remove("on");setTimeout(connect,1500)}}
+show(start);connect();
+</script>
+</body>
+</html>

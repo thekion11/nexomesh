@@ -1,0 +1,127 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nexomesh.local/schemas/v1",
+  "title": "NexoMesh protocolo v1",
+  "$defs": {
+    "b64": {"type": "string", "pattern": "^[A-Za-z0-9_-]*$"},
+    "nodeId": {"type": "string", "pattern": "^[0-9a-f]{16}$"},
+    "ts": {"type": "integer", "minimum": 0},
+    "cap": {"type": "string", "pattern": "^[a-z0-9._-]+(:[A-Za-z0-9._-]+)?$"},
+
+    "Envelope": {
+      "type": "object", "additionalProperties": false,
+      "required": ["v", "mesh", "from", "ts", "nonce", "ct", "sig"],
+      "properties": {
+        "v": {"const": 1}, "mesh": {"type": "string", "pattern": "^[0-9a-f]{12}$"},
+        "from": {"$ref": "#/$defs/nodeId"}, "ts": {"$ref": "#/$defs/ts"},
+        "nonce": {"$ref": "#/$defs/b64"}, "ct": {"$ref": "#/$defs/b64"}, "sig": {"$ref": "#/$defs/b64"}
+      }
+    },
+
+    "Target": {
+      "oneOf": [
+        {"type": "null"},
+        {"type": "object", "required": ["node"], "properties": {"node": {"type": "string"}}, "additionalProperties": false},
+        {"type": "object", "required": ["cap"], "properties": {"cap": {"$ref": "#/$defs/cap"}}, "additionalProperties": false}
+      ]
+    },
+
+    "Heartbeat": {
+      "type": "object", "required": ["type", "seq", "body"],
+      "properties": {
+        "type": {"const": "heartbeat"}, "seq": {"type": "integer"},
+        "body": {
+          "type": "object", "required": ["name", "platform", "port", "addrs", "caps", "members_hash"],
+          "properties": {
+            "name": {"type": "string", "maxLength": 64},
+            "platform": {"enum": ["windows", "android", "linux", "macos"]},
+            "ver": {"type": "string"}, "port": {"type": "integer", "minimum": 1, "maximum": 65535},
+            "addrs": {"type": "array", "maxItems": 8, "items": {"type": "string", "format": "ipv4"}},
+            "caps": {"type": "array", "maxItems": 64, "items": {"$ref": "#/$defs/cap"}},
+            "details": {"type": "object"},
+            "battery": {"oneOf": [{"type": "null"}, {"type": "object", "required": ["pct", "plugged"],
+              "properties": {"pct": {"type": "integer", "minimum": 0, "maximum": 100}, "plugged": {"type": "boolean"}}}]},
+            "vault": {"type": "object", "properties": {"unlocked": {"type": "boolean"},
+              "digest": {"type": ["string", "null"]}}},
+            "members_hash": {"type": "string"}, "boot": {"type": "string"}, "uptime": {"type": "integer"}
+          }
+        }
+      }
+    },
+
+    "Command": {
+      "type": "object", "required": ["type", "id", "action", "args"],
+      "properties": {
+        "type": {"const": "cmd"}, "id": {"type": "string", "pattern": "^[0-9a-f]{16}$"},
+        "action": {"enum": ["ping", "system.info", "media.key", "media.volume", "media.play", "media.stop",
+          "media.list", "clipboard.set", "notify.show", "notify.watch", "tv.key", "tv.launch",
+          "members.get", "vault.sync", "vault.push"]},
+        "args": {"type": "object"}, "to": {"$ref": "#/$defs/Target"},
+        "hops": {"type": "integer", "minimum": 0, "maximum": 2},
+        "path": {"type": "array", "maxItems": 8, "items": {"$ref": "#/$defs/nodeId"}}
+      },
+      "allOf": [
+        {"if": {"properties": {"action": {"const": "media.key"}}},
+         "then": {"properties": {"args": {"required": ["action"], "properties": {
+           "action": {"enum": ["play_pause", "next", "prev", "stop", "vol_up", "vol_down", "mute"]},
+           "steps": {"type": "integer", "minimum": 1, "maximum": 25}}}}}},
+        {"if": {"properties": {"action": {"const": "media.volume"}}},
+         "then": {"properties": {"args": {"required": ["level"], "properties": {"level": {"type": "integer", "minimum": 0, "maximum": 100}}}}}},
+        {"if": {"properties": {"action": {"const": "media.play"}}},
+         "then": {"properties": {"args": {"required": ["url"], "properties": {"url": {"type": "string", "pattern": "^https?://"}}}}}},
+        {"if": {"properties": {"action": {"const": "tv.key"}}},
+         "then": {"properties": {"args": {"required": ["key"], "properties": {"tv": {"type": "string"}, "key": {"enum":
+           ["power", "home", "back", "up", "down", "left", "right", "ok", "vol_up", "vol_down", "mute",
+            "play_pause", "next", "prev", "ch_up", "ch_down", "menu", "input"]}}}}}},
+        {"if": {"properties": {"action": {"enum": ["notify.show", "notify.watch"]}}},
+         "then": {"properties": {"args": {"properties": {"title": {"type": "string", "maxLength": 120},
+           "body": {"type": "string", "maxLength": 500}, "app": {"type": "string"}}}}}},
+        {"if": {"properties": {"action": {"const": "vault.sync"}}},
+         "then": {"properties": {"args": {"required": ["manifest"], "properties": {"manifest": {"type": "object",
+           "additionalProperties": {"type": "array", "prefixItems": [{"$ref": "#/$defs/ts"}, {"$ref": "#/$defs/nodeId"}]}}}}}}},
+        {"if": {"properties": {"action": {"const": "vault.push"}}},
+         "then": {"properties": {"args": {"required": ["entries"], "properties": {"entries": {"$ref": "#/$defs/Sealed"}}}}}}
+      ]
+    },
+
+    "CommandResult": {
+      "type": "object", "required": ["type", "id", "ok"],
+      "properties": {
+        "type": {"const": "cmd.result"}, "id": {"type": "string"}, "ok": {"type": "boolean"},
+        "node": {"$ref": "#/$defs/nodeId"}, "via": {"type": "array", "items": {"$ref": "#/$defs/nodeId"}},
+        "result": {}, "error": {"type": "string"}
+      }
+    },
+
+    "Sealed": {"type": "object", "required": ["nonce", "ct"],
+      "properties": {"nonce": {"$ref": "#/$defs/b64"}, "ct": {"$ref": "#/$defs/b64"}}},
+
+    "VaultEntry": {
+      "type": "object", "required": ["id", "type", "updated", "origin", "deleted"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^[0-9a-f]{32}$"},
+        "type": {"enum": ["password", "wifi", "token", "note"]},
+        "title": {"type": "string"}, "username": {"type": "string"}, "secret": {"type": "string"},
+        "url": {"type": "string"}, "ssid": {"type": "string"}, "security": {"enum": ["WPA", "WEP", "nopass", ""]},
+        "notes": {"type": "string"}, "tags": {"type": "array", "items": {"type": "string"}},
+        "updated": {"$ref": "#/$defs/ts"}, "origin": {"$ref": "#/$defs/nodeId"}, "deleted": {"type": "boolean"}
+      }
+    },
+
+    "PairBeacon": {
+      "type": "object", "required": ["nexopair", "pid", "name", "port"],
+      "properties": {"nexopair": {"const": 1}, "pid": {"type": "string", "pattern": "^[0-9a-f]{8}$"},
+        "name": {"type": "string"}, "port": {"type": "integer"}, "ttl": {"type": "integer"}}
+    },
+    "PairJoinRequest": {"type": "object", "required": ["pid", "nonce", "ct"],
+      "properties": {"pid": {"type": "string"}, "nonce": {"$ref": "#/$defs/b64"}, "ct": {"$ref": "#/$defs/b64"}}},
+    "PairJoinInner": {"type": "object", "required": ["node_id", "pub", "name", "platform", "ts"],
+      "properties": {"node_id": {"$ref": "#/$defs/nodeId"}, "pub": {"$ref": "#/$defs/b64"},
+        "name": {"type": "string"}, "platform": {"type": "string"}, "ts": {"$ref": "#/$defs/ts"}}},
+    "PairWelcomeInner": {"type": "object", "required": ["mesh_id", "mesh_key", "members", "revoked", "inviter"],
+      "properties": {"mesh_id": {"type": "string"}, "mesh_key": {"$ref": "#/$defs/b64"},
+        "members": {"type": "object", "additionalProperties": {"type": "object", "required": ["pub", "name"],
+          "properties": {"pub": {"$ref": "#/$defs/b64"}, "name": {"type": "string"}, "added": {"type": "integer"}, "platform": {"type": "string"}}}},
+        "revoked": {"type": "array", "items": {"$ref": "#/$defs/nodeId"}}, "inviter": {"$ref": "#/$defs/nodeId"}}}
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "ed25519_seed_hex": "0707070707070707070707070707070707070707070707070707070707070707",
+  "ed25519_pub_b64": "6kpsY-KcUgq-9VB7Ey7F-ZVHdq6-vnuSQh7qaRRG0iw",
+  "node_id": "fe812c12f3ab4ce6",
+  "mesh_key_hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+  "transport_key_hex": "bfedfe8b2811ba824d089affc826c2af0781481bcde6aeebbff6604ac874a4fe",
+  "media_key_hex": "4a5cc0bad13eefe34d3c660891d59c4b6b8de59c407769444f800bda63a55eac",
+  "aad_canonical": "{\"from\":\"fe812c12f3ab4ce6\",\"mesh\":\"0011223344ff\",\"ts\":1764642824123,\"v\":1}",
+  "inner_canonical": "{\"action\":\"ping\",\"args\":{},\"hops\":0,\"id\":\"00000000000000aa\",\"path\":[\"fe812c12f3ab4ce6\"],\"to\":null,\"type\":\"cmd\"}",
+  "envelope": {
+    "v": 1,
+    "mesh": "0011223344ff",
+    "from": "fe812c12f3ab4ce6",
+    "ts": 1764642824123,
+    "nonce": "CQkJCQkJCQkJCQkJ",
+    "ct": "zLboPPVNAYpEnTRaI55cB1axRCNxghECwuD28Enm0ydmWVoMXnil6-OQcfMaqMfNSHClYo19rxn6ReKbvrLoaHYPZJYH1KDiAC2KGFhirNRd_esD7EfCsSXnDTbCEMW0x5v6NUIXyPvGy3zJuBly5GySx0O2jtZgFbh8Yw5B5Q",
+    "sig": "eCJ5Cnxy-Vn2LMN-wXZRFNZnP4DwTzqV6lkSWWEm77cZKXYo-n1NEq4tk5ymXkk_tF6lFRvru46NP7dlFdMJCw"
+  },
+  "pairing": {
+    "code_input": "5k8zc-tjpqn",
+    "normalized": "5K8ZCTJPQN",
+    "pid": "3bc55fb9",
+    "pair_key_hex": "6b526bc60639b89e8190b0e6c6d491522d50087cf3a4f0bbafb7015a57907162"
+  },
+  "vault_sync_key_hex_for_master_'llave-maestra-123'": "1d9b5a67151c2da5286b7854a5ae1c971890d4899b0717f517875f3ff06efb17"
+}

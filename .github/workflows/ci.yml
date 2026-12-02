@@ -1,0 +1,38 @@
+name: CI
+on:
+  push:
+  pull_request:
+jobs:
+  agent:
+    name: agente · ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    defaults:
+      run:
+        working-directory: agent-py
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: agent-py/requirements*.txt
+      - run: python -m pip install -r requirements-dev.txt
+      - name: pycaw (Windows)
+        if: runner.os == 'Windows'
+        run: python -m pip install pycaw
+      - run: python -m compileall -q nexo_agent
+      - name: Pruebas unitarias (+ APIs reales de Windows en windows-latest)
+        run: python -m pytest -v tests/test_core.py tests/test_windows.py
+      - name: Integración 3 nodos (UDP + HTTP)
+        run: python tests/e2e_mesh.py
+        timeout-minutes: 5
+        # En Windows varios sockets en el mismo puerto UDP no siempre reciben el broadcast:
+        # se informa pero no bloquea hasta validarlo con nodos en máquinas separadas.
+        continue-on-error: ${{ runner.os == 'Windows' }}
+      - name: Diagnóstico (informativo)
+        if: always()
+        run: python -m nexo_agent --data ./_ci diag
