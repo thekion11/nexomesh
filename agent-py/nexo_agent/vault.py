@@ -54,10 +54,13 @@ class Vault:
             raise ValueError("la llave maestra debe tener al menos 10 caracteres")
         salt = os.urandom(16)
         self._kdf = {"alg": "scrypt", "salt": b64e(salt), "n": 2**15, "r": 8, "p": 1}
-        self._key = scrypt_key(master, salt)
-        self._sync_key = scrypt_key(master, SYNC_SALT)
-        self._entries = {}
-        self._touch(); self._save()
+        key, sync_key = scrypt_key(master, salt), scrypt_key(master, SYNC_SALT)
+        # Asignar todo junto y con _last_use al día: si no, el autobloqueo (consultado desde otro
+        # hilo durante el scrypt) puede borrar _key a mitad de la creación.
+        with self._lock:
+            self._touch()
+            self._key, self._sync_key, self._entries = key, sync_key, {}
+            self._save()
 
     def unlock(self, master: str):
         raw = json.loads(self.path.read_text())
@@ -68,10 +71,11 @@ class Vault:
             data = aes_decrypt(key, b64d(raw["nonce"]), b64d(raw["ct"]), b"vault")
         except CryptoError:
             raise ValueError("llave maestra incorrecta")
-        self._kdf, self._key = k, key
-        self._sync_key = scrypt_key(master, SYNC_SALT)
-        self._entries = json.loads(data)["entries"]
-        self._touch()
+        sync_key = scrypt_key(master, SYNC_SALT)
+        entries = json.loads(data)["entries"]
+        with self._lock:
+            self._touch()
+            self._kdf, self._key, self._sync_key, self._entries = k, key, sync_key, entries
 
     def lock(self):
         self._key = None
