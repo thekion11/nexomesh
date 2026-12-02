@@ -15,7 +15,7 @@ sincronizada y cifrada, streaming local de tus carpetas, control de la Smart TV 
 |---|---|
 | `agent-py/` — Agente Nodal Python (laptop Windows; también Linux/macOS) | ✅ funcional y probado |
 | `protocol/` — JSON Schema + vectores de prueba | ✅ |
-| `android/` — app + servicio en segundo plano (Kotlin) | 📐 diseñado ([ARCHITECTURE.md](docs/ARCHITECTURE.md)) |
+| `android/` — app + servicio en segundo plano (Kotlin) | ✅ APK en [releases → ultima](https://github.com/thekion11/nexomesh/releases/tag/ultima) ([cómo instalar](android/README.md)) |
 
 Documentación: [Arquitectura](docs/ARCHITECTURE.md) · [Protocolo](docs/PROTOCOL.md) · [Seguridad](docs/SECURITY.md)
 

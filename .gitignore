@@ -21,5 +21,7 @@ android/local.properties
 *.apk
 *.keystore
 *.jks
+# Llave de firma SOLO de desarrollo (pública a propósito, ver android/README.md)
+!android/app/nexomesh-dev.keystore
 .idea/
 .vscode/

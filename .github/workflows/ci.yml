@@ -33,3 +33,44 @@ jobs:
       - name: Diagnóstico (informativo)
         if: always()
         run: python -m nexo_agent --data ./_ci diag
+
+  android:
+    name: app Android
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Protocolo Kotlin (vectores de prueba)
+        run: ./gradlew :core-protocol:test
+      - name: Interoperabilidad Kotlin ↔ Python
+        working-directory: .
+        run: |
+          python -m pip install -r agent-py/requirements.txt
+          python tools/check_interop.py android/core-protocol/build/interop/kotlin_envelope.json
+      - name: Compilar APK
+        run: ./gradlew :app:assembleDebug
+      - run: cp app/build/outputs/apk/debug/app-debug.apk NexoMesh.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NexoMesh-apk
+          path: android/NexoMesh.apk
+      - name: Publicar en la versión «ultima» (descarga directa desde el teléfono)
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete ultima --yes --cleanup-tag || true
+          gh release create ultima NexoMesh.apk --prerelease --title "NexoMesh (última compilación)" \
+            --notes "APK compilado automáticamente desde ${GITHUB_SHA::7}. Instálalo en el teléfono abriendo este enlace."
