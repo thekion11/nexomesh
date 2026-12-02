@@ -141,7 +141,8 @@ async def main():
     assert r["node"] == L.id, r; ok("failover: A no responde → la orden se reintenta en la laptop")
     await wait(lambda: not B.peers.get(A.id).alive(4), what="A caducado")
     ok("A marcado caído tras perder latidos")
-    print("\n  Todo OK ✔")
+    print("\n  Todo OK ✔", flush=True)
+    sys.stdout.flush(); sys.stderr.flush()
     os._exit(0)
 
 asyncio.run(main())
